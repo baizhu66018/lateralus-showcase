@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 de Bruijn sequence — reference implementation.
 
@@ -32,7 +33,10 @@ The recursive generator is the standard one:
 
 Reference: https://en.wikipedia.org/wiki/De_Bruijn_sequence
 """
-from __future__ import annotations
+import pathlib
+import shutil
+import sys
+import os
 
 
 def de_bruijn(k: int, n: int) -> list[int]:
