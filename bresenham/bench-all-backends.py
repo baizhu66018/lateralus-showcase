@@ -1,3 +1,44 @@
+from __future__ import annotations
+import shutil
+import os
+import pathlib
+import sys
+def _first_repo():
+    """The checkout to work against."""
+    for c in _repo_candidates():
+        if (pathlib.Path(c) / "lateralus_lang" / "__init__.py").exists():
+            return pathlib.Path(c).resolve()
+    raise SystemExit("set $LATERALUS_REPO")
+
+
+
+def find_gcc():
+    """A C compiler, or None.
+
+    The PATH first, then the places a compiler tends to be put on a
+    Windows box that has no compiler installed system-wide.
+    """
+    for n in ("gcc", "clang", "cc"):
+        p = shutil.which(n)
+        if p:
+            return p
+    roots = []
+    env = os.environ.get("LATERALUS_MINGW")
+    if env:
+        roots.append(pathlib.Path(env))
+    roots.append(pathlib.Path("E:/dsh/.tools"))
+    roots.append(pathlib.Path.home() / ".dsh" / ".tools")
+    roots.append(pathlib.Path("/usr/local"))
+    for root in roots:
+        if not root.exists():
+            continue
+        for pat in ("**/bin/gcc.exe", "**/bin/gcc", "bin/gcc"):
+            for p in root.glob(pat):
+                return str(p)
+    return None
+
+
+
 """
 bench-all-backends.py — 四个实现的对比:
   Python 参考实现 / Lateralus→Python / Lateralus→JavaScript / Lateralus→C
@@ -5,18 +46,31 @@ bench-all-backends.py — 四个实现的对比:
 C 后端用 lateralus c 生成 C99,再用 MinGW gcc 编译。
 每个实现都跑自包含脚本,减去同语言的空脚本基线。
 """
-from __future__ import annotations
 
-import os
-import pathlib
+def _repo_candidates():
+    """Where the Lateralus checkout might be.
+
+    The environment variable wins, then a checkout next to this
+    repository, then the installed package.
+    """
+    out = []
+    env = os.environ.get("LATERALUS_REPO")
+    if env:
+        out.append(env)
+    here = pathlib.Path(__file__).resolve().parent
+    out.append(str(here.parent / "lateralus-lang"))
+    out.append(str(here.parent.parent / "lateralus-lang"))
+    return out
+
+
+
 import subprocess
-import sys
 import time
 
-PY = r"C:\Users\QQ\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
-NODE = r"C:\Users\QQ\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe"
-GCC = r"E:\dsh\.tools\mingw\extracted\mingw64\bin\gcc.exe"
-W = pathlib.Path(r"E:\dsh\_upstream")
+PY = sys.executable
+NODE = shutil.which("node") or "node"
+GCC = find_gcc()
+W = _first_repo()
 env = dict(os.environ); env["PYTHONPATH"] = str(W); env["PYTHONUTF8"] = "1"; env["PYTHONIOENCODING"] = "utf-8"
 
 # 三条长线
@@ -95,8 +149,7 @@ def find_lateralus_repo(explicit: str | None = None) -> pathlib.Path | None:
     if env:
         candidates.append(pathlib.Path(env))
     candidates += [
-        pathlib.Path("E:/dsh/_upstream"),
-        pathlib.Path("E:/dsh/lat-git"),
+        *_repo_candidates(),
         pathlib.Path.home() / "lateralus-lang",
         pathlib.Path("lateralus-lang"),
     ]
