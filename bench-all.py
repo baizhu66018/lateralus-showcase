@@ -87,6 +87,21 @@ def find_repo():
         return None
 
 
+def _net(measured: float, baseline: float) -> float:
+    """The measured time minus the empty-script baseline.
+
+    The baseline is what the interpreter costs before the program does
+    anything. Occasionally the empty script measures slower than the
+    real one -- scheduler noise -- and the subtraction would go
+    negative, which reads as a bug rather than as noise. In that case
+    the measurement stands on its own.
+    """
+    if measured >= baseline:
+        return measured - baseline
+    return measured
+
+
+
 def time_cmd(cmd, reps, cwd=None, env=None):
     best = float("inf")
     out = ""
@@ -148,7 +163,7 @@ def main():
                     empty.write_text("print('')\n", encoding="utf-8")
                     t, o = time_cmd([sys.executable, str(src)], reps, cwd=ROOT, env=env)
                     b, _ = time_cmd([sys.executable, str(empty)], reps, cwd=ROOT, env=env)
-                    t -= b
+                    t = _net(t, b)
                 elif backend == "javascript":
                     src = work / f"{key}.js"
                     r = subprocess.run(lat + ["js", str(ltl), "-o", str(src)],
@@ -159,7 +174,7 @@ def main():
                     empty.write_text("console.log('');\n", encoding="utf-8")
                     t, o = time_cmd([NODE, str(src)], reps, cwd=ROOT)
                     b, _ = time_cmd([NODE, str(empty)], reps, cwd=ROOT)
-                    t -= b
+                    t = _net(t, b)
                 else:
                     src = work / f"{key}.c"
                     r = subprocess.run(lat + ["c", str(ltl), "-o", str(src)],
