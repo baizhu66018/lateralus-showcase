@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 bench.py — 性能对比(口径已校正)。
 
@@ -17,18 +18,35 @@ bench.py — 性能对比(口径已校正)。
   3. Lateralus -> JS 后端 -> Node
 第 3 档代表"转译后"的口径(本机无 C 编译器,lateralus c 只输出 C99 源码)。
 """
-from __future__ import annotations
-
+import shutil
 import os
 import pathlib
+import sys
+
+def _repo_candidates():
+    """Where the Lateralus checkout might be.
+
+    The environment variable wins, then a checkout next to this
+    repository, then the installed package.
+    """
+    out = []
+    env = os.environ.get("LATERALUS_REPO")
+    if env:
+        out.append(env)
+    here = pathlib.Path(__file__).resolve().parent
+    out.append(str(here.parent / "lateralus-lang"))
+    out.append(str(here.parent.parent / "lateralus-lang"))
+    return out
+
+
+
 import random
 import subprocess
-import sys
 import tempfile
 import time
 
 PY = sys.executable
-NODE = r"C:\Users\QQ\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe"
+NODE = shutil.which("node") or "node"
 
 LTL_ALGO = '''fn least_rotation(s: str) -> int {
     let n = len(s)
@@ -100,8 +118,7 @@ def find_lateralus_repo(explicit: str | None = None) -> pathlib.Path | None:
     if env:
         candidates.append(pathlib.Path(env))
     candidates += [
-        pathlib.Path("E:/dsh/_upstream"),
-        pathlib.Path("E:/dsh/lat-git"),
+        *_repo_candidates(),
         pathlib.Path.home() / "lateralus-lang",
         pathlib.Path("lateralus-lang"),
     ]
