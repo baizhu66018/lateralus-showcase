@@ -1,3 +1,20 @@
+from __future__ import annotations
+import shutil
+import os
+import pathlib
+import sys
+def _first_repo():
+    """The checkout to work against: argument, then environment, then a
+    checkout next to this repository."""
+    if len(sys.argv) > 1:
+        return pathlib.Path(sys.argv[1]).resolve()
+    for c in _repo_candidates():
+        if (pathlib.Path(c) / "lateralus_lang" / "__init__.py").exists():
+            return pathlib.Path(c).resolve()
+    raise SystemExit("set $LATERALUS_REPO or pass a checkout path")
+
+
+
 """
 verify-all.py — 一次性跑完全部验证。
 
@@ -9,19 +26,32 @@ verify-all.py — 一次性跑完全部验证。
   5. 两个后端的输出一致性
   6. 性能对比
 """
-from __future__ import annotations
 
-import os
-import pathlib
+def _repo_candidates():
+    """Where the Lateralus checkout might be.
+
+    The environment variable wins, then a checkout next to this
+    repository, then the installed package.
+    """
+    out = []
+    env = os.environ.get("LATERALUS_REPO")
+    if env:
+        out.append(env)
+    here = pathlib.Path(__file__).resolve().parent
+    out.append(str(here.parent / "lateralus-lang"))
+    out.append(str(here.parent.parent / "lateralus-lang"))
+    return out
+
+
+
 import subprocess
-import sys
 import tempfile
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent
 PY = sys.executable
-NODE = r"C:\Users\QQ\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe"
-WORK = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else r"E:\dsh\lat-git").resolve()
+NODE = shutil.which("node") or "node"
+WORK = _first_repo()
 
 env = dict(os.environ)
 env["PYTHONPATH"] = str(WORK)
@@ -44,8 +74,7 @@ def find_lateralus_repo(explicit: str | None = None) -> pathlib.Path | None:
     if env:
         candidates.append(pathlib.Path(env))
     candidates += [
-        pathlib.Path("E:/dsh/_upstream"),
-        pathlib.Path("E:/dsh/lat-git"),
+        *_repo_candidates(),
         pathlib.Path.home() / "lateralus-lang",
         pathlib.Path("lateralus-lang"),
     ]
