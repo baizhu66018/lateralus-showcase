@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 verify-bresenham.py — 用数学性质独立验证 Bresenham 实现的正确性。
 
@@ -19,11 +20,28 @@ verify-bresenham.py — 用数学性质独立验证 Bresenham 实现的正确性
 (在 y 随 x 递增时)。这个脚本两种都接受 —— 它检查的是"这个像素是最近
 的之一",而不是"必须恰好是哪一个"。
 """
-from __future__ import annotations
-
+import shutil
 import os
 import pathlib
 import sys
+
+def _repo_candidates():
+    """Where the Lateralus checkout might be.
+
+    The environment variable wins, then a checkout next to this
+    repository, then the installed package.
+    """
+    out = []
+    env = os.environ.get("LATERALUS_REPO")
+    if env:
+        out.append(env)
+    here = pathlib.Path(__file__).resolve().parent
+    out.append(str(here.parent / "lateralus-lang"))
+    out.append(str(here.parent.parent / "lateralus-lang"))
+    return out
+
+
+
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from bresenham import bresenham, PINNED  # noqa: E402
@@ -42,8 +60,7 @@ def find_lateralus_repo(explicit: str | None = None) -> pathlib.Path | None:
     if env:
         candidates.append(pathlib.Path(env))
     candidates += [
-        pathlib.Path("E:/dsh/_upstream"),
-        pathlib.Path("E:/dsh/lat-git"),
+        *_repo_candidates(),
         pathlib.Path.home() / "lateralus-lang",
         pathlib.Path("lateralus-lang"),
     ]
