@@ -1,13 +1,32 @@
+from __future__ import annotations
 """
 gen_ltl_tests.py — 从 vectors.txt 生成 Lateralus 侧的 @test 块。
 
 期望值一律来自机器生成的 vectors.txt,不在这里手写任何字符串 ——
 手写期望值是这个任务里最容易出错的地方(实测 40 个里错了 10 个)。
 """
-from __future__ import annotations
-
+import shutil
+import sys
 import os
 import pathlib
+
+def _repo_candidates():
+    """Where the Lateralus checkout might be.
+
+    The environment variable wins, then a checkout next to this
+    repository, then the installed package.
+    """
+    out = []
+    env = os.environ.get("LATERALUS_REPO")
+    if env:
+        out.append(env)
+    here = pathlib.Path(__file__).resolve().parent
+    out.append(str(here.parent / "lateralus-lang"))
+    out.append(str(here.parent.parent / "lateralus-lang"))
+    return out
+
+
+
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent  # bounty-booth/
 VEC = ROOT / "vectors.txt"
@@ -26,8 +45,7 @@ def find_lateralus_repo(explicit: str | None = None) -> pathlib.Path | None:
     if env:
         candidates.append(pathlib.Path(env))
     candidates += [
-        pathlib.Path("E:/dsh/_upstream"),
-        pathlib.Path("E:/dsh/lat-git"),
+        *_repo_candidates(),
         pathlib.Path.home() / "lateralus-lang",
         pathlib.Path("lateralus-lang"),
     ]
