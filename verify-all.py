@@ -17,6 +17,23 @@ verify-all.py — 一个入口,验证三个算法作品在三个后端上的行�
 from __future__ import annotations
 
 import argparse
+def _repo_candidates():
+    """Where the Lateralus checkout might be.
+
+    The environment variable wins, then a checkout next to this
+    repository, then the installed package.
+    """
+    out = []
+    env = os.environ.get("LATERALUS_REPO")
+    if env:
+        out.append(env)
+    here = pathlib.Path(__file__).resolve().parent
+    out.append(str(here.parent / "lateralus-lang"))
+    out.append(str(here.parent.parent / "lateralus-lang"))
+    return out
+
+
+
 import json
 import os
 import pathlib
@@ -70,8 +87,7 @@ def find_lateralus_repo(explicit: str | None = None) -> pathlib.Path | None:
     if env:
         candidates.append(pathlib.Path(env))
     candidates += [
-        pathlib.Path("E:/dsh/_upstream"),
-        pathlib.Path("E:/dsh/lat-git"),
+        *_repo_candidates(),
         pathlib.Path.home() / "lateralus-lang",
         pathlib.Path("lateralus-lang"),
     ]
@@ -92,8 +108,7 @@ def find_lateralus_repo(explicit: str | None) -> pathlib.Path | None:
     if env:
         candidates.append(pathlib.Path(env))
     candidates += [
-        pathlib.Path("E:/dsh/_upstream"),
-        pathlib.Path("E:/dsh/lat-git"),
+        *_repo_candidates(),
         pathlib.Path.home() / "lateralus-lang",
         pathlib.Path("lateralus-lang"),
     ]
@@ -118,24 +133,42 @@ def find_lateralus(explicit: str | None) -> list[str]:
     return [sys.executable, "-m", "lateralus_lang"]
 
 
-def have_gcc() -> bool:
-    for name in ("gcc", "clang", "cc"):
-        if shutil.which(name):
-            return True
-    # MinGW bundled with the workspace, if any
-    for p in pathlib.Path("E:/dsh/.tools").glob("mingw/**/bin/gcc.exe"):
-        return True
-    return False
+
 
 
 def find_gcc() -> str | None:
+    """A C compiler, or None.
+
+    The PATH first, then the places a compiler tends to be put on a
+    Windows box that has no compiler installed system-wide.
+    """
     for name in ("gcc", "clang", "cc"):
         exe = shutil.which(name)
         if exe:
             return exe
-    for p in pathlib.Path("E:/dsh/.tools").glob("mingw/**/bin/gcc.exe"):
-        return str(p)
+    roots = []
+    env = os.environ.get("LATERALUS_MINGW")
+    if env:
+        roots.append(pathlib.Path(env))
+    roots.append(pathlib.Path("E:/dsh/.tools"))
+    roots.append(pathlib.Path.home() / ".dsh" / ".tools")
+    roots.append(pathlib.Path("/usr/local"))
+    for root in roots:
+        if not root.exists():
+            continue
+        for pat in ("**/bin/gcc.exe", "**/bin/gcc", "bin/gcc"):
+            for p in root.glob(pat):
+                return str(p)
     return None
+
+
+def have_gcc() -> bool:
+    """Whether there is a C compiler.
+
+    Same answer as find_gcc(): the two used to disagree, and the C lane
+    was skipped while the report said the compiler was missing.
+    """
+    return find_gcc() is not None
 
 
 def run(cmd, cwd=None, env=None, timeout=900):
