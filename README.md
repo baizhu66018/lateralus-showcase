@@ -84,6 +84,14 @@ The benchmark is separate, because it measures something different:
 $ python bench-all.py 5
 ```
 
+## Continuous integration
+
+Every push and pull request runs the verification above on ubuntu-latest:
+the C lane needs a compiler, and the runner has one. A change that makes
+the three backends disagree fails the build rather than passing quietly.
+The benchmark runs in the same job, and its output is attached to the
+job summary.
+
 ## What the benchmark measures
 
 | Algorithm | Python original | →Python | →JavaScript | →C |
