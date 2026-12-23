@@ -1,3 +1,29 @@
+import shutil
+def _repo_candidates():
+    """Where the Lateralus checkout might be."""
+    out = []
+    env = os.environ.get("LATERALUS_REPO")
+    if env:
+        out.append(env)
+    here = pathlib.Path(__file__).resolve().parent
+    out.append(str(here.parent / "lateralus-lang"))
+    out.append(str(here.parent.parent / "lateralus-lang"))
+    return out
+
+
+
+def _first_repo():
+    """The checkout to work against: argument, then environment, then a
+    checkout next to this repository."""
+    if len(sys.argv) > 1:
+        return pathlib.Path(sys.argv[1]).resolve()
+    for c in _repo_candidates():
+        if (pathlib.Path(c) / "lateralus_lang" / "__init__.py").exists():
+            return pathlib.Path(c).resolve()
+    raise SystemExit("set $LATERALUS_REPO or pass a checkout path")
+
+
+
 #!/usr/bin/env python3
 """
 perf-analysis.py — 定位 Lateralus 侧慢在哪里。
@@ -20,7 +46,7 @@ import time
 
 PY = sys.executable
 N = 20000
-WORK = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else r"E:\dsh\lat-git").resolve()
+WORK = _first_repo()
 
 env = dict(os.environ)
 env["PYTHONPATH"] = str(WORK)
