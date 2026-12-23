@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Booth's algorithm — least lexicographic rotation of a string.
 
@@ -31,7 +32,10 @@ prefix of length k. That is what keeps the loop linear.
 
 Reference: https://en.wikipedia.org/wiki/Booth%27s_algorithm
 """
-from __future__ import annotations
+import pathlib
+import shutil
+import sys
+import os
 
 
 def least_rotation(s: str) -> int:
