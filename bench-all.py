@@ -41,20 +41,50 @@ NODE = shutil.which("node")
 
 
 def find_gcc():
+    """A C compiler, or None.
+
+    The PATH first, then the MinGW build this machine keeps around, so
+    the script works on a Windows box that has no compiler installed
+    system-wide.
+    """
     for n in ("gcc", "clang", "cc"):
         p = shutil.which(n)
         if p:
             return p
-    for p in pathlib.Path("E:/dsh/.tools").glob("mingw/**/bin/gcc.exe"):
-        return str(p)
+    # A compiler that is not on the PATH: look in the places one tends
+    # to be put. LATERALUS_MINGW overrides all of them.
+    roots = []
+    env = os.environ.get("LATERALUS_MINGW")
+    if env:
+        roots.append(pathlib.Path(env))
+    roots.append(pathlib.Path("E:/dsh/.tools"))
+    roots.append(pathlib.Path.home() / ".dsh" / ".tools")
+    roots.append(pathlib.Path("/usr/local"))
+    for root in roots:
+        if not root.exists():
+            continue
+        for pat in ("**/bin/gcc.exe", "**/bin/gcc", "bin/gcc"):
+            for p in root.glob(pat):
+                return str(p)
     return None
 
 
 def find_repo():
-    for c in [os.environ.get("LATERALUS_REPO"), "E:/dsh/_upstream", "E:/dsh/lat-git"]:
+    candidates = [
+        os.environ.get("LATERALUS_REPO"),
+        # a checkout next to this repository
+        str(pathlib.Path(__file__).resolve().parent.parent / "lateralus-lang"),
+        # the released package, if it is installed
+    ]
+    for c in candidates:
         if c and (pathlib.Path(c) / "lateralus_lang" / "__init__.py").exists():
             return pathlib.Path(c).resolve()
-    return None
+    # fall back to the installed package
+    try:
+        import lateralus_lang
+        return pathlib.Path(lateralus_lang.__file__).resolve().parent.parent
+    except Exception:
+        return None
 
 
 def time_cmd(cmd, reps, cwd=None, env=None):
