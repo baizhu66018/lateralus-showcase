@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Bresenham's line algorithm — reference implementation.
 
@@ -22,7 +23,10 @@ that a low-level language has to get right.
 Reference: Bresenham, "Algorithm for computer control of a digital
 plotter", IBM Systems Journal, 1965.
 """
-from __future__ import annotations
+import pathlib
+import shutil
+import sys
+import os
 
 
 def bresenham(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
