@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 booth_variants.py — 试若干已知版本的 Booth 实现,用暴力法当裁判,
 挑出正确且 O(n) 的那个作为参考实现。
@@ -5,7 +6,10 @@ booth_variants.py — 试若干已知版本的 Booth 实现,用暴力法当裁�
 这一步的意义:参考实现本身必须先被证明正确,否则钉住的测试向量
 就是错的 —— 而整条"逐位对拍"链路都建立在它上面。
 """
-from __future__ import annotations
+import pathlib
+import shutil
+import sys
+import os
 
 
 def brute(s: str) -> str:
