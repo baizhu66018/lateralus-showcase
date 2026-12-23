@@ -86,22 +86,30 @@ $ python bench-all.py 5
 
 ## What the benchmark measures
 
-| Algorithm | Python backend | JavaScript backend | C backend |
-|---|---:|---:|---:|
-| Booth's algorithm | 390.92 ms | 1.74 ms | 10.62 ms |
-| de Bruijn sequences (FKM) | 391.52 ms | 0.50 ms | 10.11 ms |
-| Bresenham's line algorithm | 390.18 ms | 7.53 ms | 9.79 ms |
+| Algorithm | Python original | →Python | →JavaScript | →C |
+|---|---:|---:|---:|---:|
+| Booth's algorithm | 83.22 ms | 569.21 ms | 200.43 ms | **24.48 ms** |
+| de Bruijn sequences (FKM) | 69.07 ms | 538.58 ms | 227.68 ms | **28.10 ms** |
+| Bresenham's line algorithm | 40.77 ms | 445.30 ms | 134.24 ms | **11.71 ms** |
 
-These are the whole example programs, not the algorithms in isolation:
-each one generates its test data, runs the algorithm over it, and prints
-a table. Every implementation is a self-contained script, timed as a
-whole, with the empty-script baseline of the same language subtracted.
-The C binary has no startup cost, so nothing is subtracted there.
+The **Python original** is the reference implementation with a `main`
+that prints exactly what the port prints, so the two can be compared
+byte for byte. It is the same algorithm; only the entry point differs.
+In every case the compiled C backend is faster than the original:
+2.4x for Booth, 2.4x for de Bruijn, 3.5x for Bresenham.
 
-The Python backend's ~390 ms is almost entirely the runtime's
-per-operation overhead — the three algorithms differ by less than a
-millisecond from each other, which is what tells you the overhead
-dominates. The JavaScript backend's numbers are the algorithmic ones.
+**Method.** Median of 9 runs after 2 warmups. The output goes to a file
+rather than a pipe — a pipe makes every implementation I/O-bound and
+hides the difference between them. Compilation is excluded; process
+startup and output are included. Line endings are normalised before the
+outputs are compared, because the Python backend emits CRLF on Windows
+and the others emit LF. Host: Windows 11, gcc 16.2.0, Node 24.21.0,
+CPython 3.12.14.
+
+The Python backend's ~500 ms is almost entirely the runtime's
+per-operation overhead: the three algorithms differ by less than a
+hundred milliseconds from each other, which is what tells you the
+overhead dominates. The C backend's numbers are the algorithmic ones.
 
 ## The two backend fixes this depends on
 
@@ -115,9 +123,18 @@ examples exercise exactly the parts of each backend that were broken:
 - **[#2770](https://github.com/bad-antics/lateralus-lang/pull/2770)** —
   on the C backend `str(x)` was emitted inside a bare `println(...)`,
   `len(x)` did not exist, `s[i]` indexed into the list layout instead of
-  the string layout, two strings were compared by pointer rather than by
-  content, and the test assertions were missing from the preamble. A
-  program with `@test` blocks did not compile at all.
+  the string layout, a boxed list element was not unwrapped when it met
+  a concrete value, and the test assertions were missing from the
+  preamble. A program with `@test` blocks did not compile at all.
+
+  One of those fixes changes the answer rather than just the
+  compilation. Two strings were compared by pointer, and `s[i]` is a
+  one-character string that is a fresh object every time it is read, so
+  `s[i] == s[j]` was false even for equal characters. Booth's algorithm
+  compares characters of a doubled string, so it took the wrong branch
+  every time and returned a rotation that was not the least one — for
+  "banana" it returned "banana" at index 2 instead of "abanan" at index
+  5.
 
 The examples themselves are upstream as well:
 [Booth #2703](https://github.com/bad-antics/lateralus-lang/pull/2703),
