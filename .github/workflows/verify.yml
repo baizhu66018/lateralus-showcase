@@ -27,7 +27,7 @@ jobs:
         # PR #2770), so the branch that carries the C backend fixes is
         # used here. The algorithms are the same in both.
         run: |
-          git clone --depth 1 --branch fix/c-backend-basic-programs \
+          git clone --depth 1 --branch fix/all-backends-fixes\
             https://github.com/baizhu66018/lateralus-lang.git \
             "$RUNNER_TEMP/lateralus-lang"
       - name: Verify
