@@ -1,0 +1,34 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify all algorithms on all backends
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install a C compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc
+      - name: Check out the compiler
+        run: git clone --depth 1 https://github.com/bad-antics/lateralus-lang.git "$RUNNER_TEMP/lateralus-lang"
+      - name: Verify
+        env:
+          LATERALUS_REPO: ${{ runner.temp }}/lateralus-lang
+        run: python verify-all.py
+      - name: Benchmark
+        env:
+          LATERALUS_REPO: ${{ runner.temp }}/lateralus-lang
+        run: python bench-all.py 3
