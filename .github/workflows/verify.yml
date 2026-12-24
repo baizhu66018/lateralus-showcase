@@ -23,7 +23,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc
       - name: Check out the compiler
-        run: git clone --depth 1 https://github.com/bad-antics/lateralus-lang.git "$RUNNER_TEMP/lateralus-lang"
+        # Upstream's main still cannot compile an ordinary program (see
+        # PR #2770), so the branch that carries the C backend fixes is
+        # used here. The algorithms are the same in both.
+        run: |
+          git clone --depth 1 --branch fix/c-backend-basic-programs \
+            https://github.com/baizhu66018/lateralus-lang.git \
+            "$RUNNER_TEMP/lateralus-lang"
       - name: Verify
         env:
           LATERALUS_REPO: ${{ runner.temp }}/lateralus-lang
